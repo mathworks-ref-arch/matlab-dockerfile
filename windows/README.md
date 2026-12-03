@@ -1,12 +1,14 @@
 # Create a Windows Container Image for MATLAB
 
-This repository shows you how to build and customize a Windows&reg; Docker&reg; container for MATLAB&reg; and its toolboxes, using the [MATLAB Package Manager](https://github.com/mathworks-ref-arch/matlab-dockerfile/blob/main/MPM.md) (`mpm`) and [MATLAB Batch Licensing (`matlab-batch`)](../alternates/non-interactive/MATLAB-BATCH.md). You can use this container image as a scalable and reproducible method to deploy and test your MATLAB code on a Windows platform.
+This repository shows you how to build and customize a Windows&reg; Docker&reg; container for MATLAB&reg; and its toolboxes, using the [MATLAB Package Manager](https://github.com/mathworks-ref-arch/matlab-dockerfile/blob/main/MPM.md) (`mpm`). You can use this container image as a scalable and reproducible method to deploy and test your MATLAB code on a Windows platform.
 
-Use this Dockerfile if you have a MATLAB batch licensing token to license MATLAB in your container. The MATLAB batch licensing project is still in the pilot phase. To inquire about eligibility requirements, fill out this form on the MathWorks&reg; website: [Batch Licensing Pilot Eligibility](https://www.mathworks.com/support/batch-tokens.html).
 
 ### Requirements
-* MATLAB Batch Licensing Token. For more information, see [Use MATLAB Batch Licensing](../alternates/non-interactive/MATLAB-BATCH.md#matlab-batch-licensing-token).
 * Docker Desktop for Windows&reg; (Windows 10 or later) or a Windows Server&reg; build host (Windows Server 2016 or later).
+* One of these licensing options, depending on how you run MATLAB:
+  - To run MATLAB in batch mode with `matlab-batch`, you need a MATLAB batch licensing token. MATLAB batch licensing project is still in the pilot phase. To check eligibility, complete the [Batch Licensing Pilot Eligibility](https://www.mathworks.com/support/batch-tokens.html) form. For more information, see [Use MATLAB Batch Licensing](../alternates/non-interactive/MATLAB-BATCH.md#matlab-batch-licensing-token).
+  - To run MATLAB in a browser, you need a supported MATLAB license. For details, see [MATLAB Proxy Licensing Information](https://github.com/mathworks/matlab-proxy/blob/main/MATLAB-Licensing-Info.md).
+
 
 ## Build Instructions
 ### Get the Dockerfile
@@ -25,15 +27,11 @@ docker build -t matlab-on-windows:R2026b .
 ```
 This [Dockerfile](./Dockerfile) defaults to building a Windows container for MATLAB R2026b. The Dockerfile is based on the Windows base image which contains the full Windows API set. For details, see the documentation on DockerHub for [Windows base image](https://hub.docker.com/r/microsoft/windows).
 
-Test the container by running an example MATLAB command, such as `ver`. The entry point of the container is PowerShell.
-```powershell
-docker run --rm matlab-on-windows:R2026b matlab-batch "-licenseToken" "user@email.com::encodedToken" "ver"
-```
-For more information on running the container, see [Run the Container](#run-the-container).
+The entry point of the container is PowerShell.
 
 ## Customize the Image
 
-By default, the [Dockerfile](Dockerfile) installs the latest available MATLAB release without any additional toolboxes or products, as well as the latest version of [**matlab-batch**](../alternates/non-interactive/MATLAB-BATCH.md).
+By default, the [Dockerfile](Dockerfile) installs the latest available MATLAB release without any additional toolboxes or products, as well as the latest versions of [MATLAB-Batch](/alternates/non-interactive/MATLAB-BATCH.md) and [MATLAB Proxy](https://github.com/mathworks/matlab-proxy).
 
 Use the options below to customize your build.
 
@@ -57,7 +55,9 @@ For example, to build an image for MATLAB R2021b, use this command.
 docker build --build-arg MATLAB_RELEASE=R2021b -t matlab-windows:R2021b .
 ```
 
-For supported releases, see [MATLAB Batch Licensing support](../alternates/non-interactive/MATLAB-BATCH.md#limitations).
+For releases supported by batch licensing, see [MATLAB Batch Licensing support](../alternates/non-interactive/MATLAB-BATCH.md#limitations).
+
+For releases supported by MATLAB Proxy, see [MATLAB Proxy Requirements](https://github.com/mathworks/matlab-proxy#requirements).
 
 ### Build an Image with a Specific Set of Products
 
@@ -66,7 +66,7 @@ For example, to build an image with MATLAB and the Statistics and Machine Learni
 docker build --build-arg MATLAB_PRODUCT_LIST="MATLAB Statistics_and_Machine_Learning_Toolbox" -t matlab-stats-windows:R2026b .
 ```
 
-## Run the Container
+## Run MATLAB in Batch Mode
 To start a container and run MATLAB with a MATLAB batch licensing token, open a Windows PowerShell and enter this command:
 ```powershell
 # Start MATLAB, display 'hello world', and exit.
@@ -87,6 +87,26 @@ You can also set your MATLAB batch licensing token at the container level by set
 # Start MATLAB, display 'hello world', and exit.
 docker run -e MLM_LICENSE_TOKEN='user@email.com::encodedToken' --rm matlab-on-windows:R2026b matlab-batch '\"disp(''hello world'')\"'
 ```
+
+## Run MATLAB in Web Browser
+
+Start a container using this command in your PowerShell.
+
+```powershell
+docker run -it --rm -p 8888:8888 matlab-on-windows:R2026b matlab-proxy-app
+```
+
+Running this command prints the URL to access MATLAB. For example:
+
+```text
+http://localhost:8888/matlab
+```
+
+Enter the URL into a web browser. If prompted, enter credentials for a MathWorks account associated with a MATLAB license. If you are using a network license manager, select the **Network License Manager** tab and enter the license server address instead. After you provide your license information, a MATLAB session starts in the browser. This step may take several minutes.
+
+To configure your MATLAB session in the browser, pass environment variables to the `docker run` command. For details, see the [MATLAB Proxy Advanced Usage](https://github.com/mathworks/matlab-proxy/blob/main/Advanced-Usage.md).
+
+For supported browsers, see [Browser Requirements](https://www.mathworks.com/support/requirements/browser-requirements.html).
 
 ## Feedback
 We encourage you to try this repository with your environment and provide feedback. If you encounter a technical issue or have an enhancement request, create an issue [here](https://github.com/mathworks-ref-arch/matlab-dockerfile/issues).

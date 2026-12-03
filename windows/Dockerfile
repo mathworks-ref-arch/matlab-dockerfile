@@ -21,6 +21,15 @@ FROM mcr.microsoft.com/windows:ltsc2019
 ARG MATLAB_RELEASE
 ARG MATLAB_PRODUCT_LIST
 
+# Pin a Python 3.13 release with a Windows x64 installer. Override at build time if needed.
+ARG PYTHON_VERSION="3.13.17"
+
+# Override this URL to use an internal mirror of the Python executable installer.
+ARG PYTHON_INSTALLER_URL="https://www.python.org/ftp/python/${PYTHON_VERSION}/python-${PYTHON_VERSION}-amd64.exe"
+
+# Optionally override the PyPI simple index.
+ARG PIP_INDEX_URL=""
+
 # Set the shell to be powershell, and stop on errors
 SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'Continue'; $verbosePreference='Continue';"]
 
@@ -40,6 +49,27 @@ RUN Set-ExecutionPolicy RemoteSigned -Scope Process ; \
     Invoke-WebRequest -OutFile $Env:TEMP\install-matlab-batch.ps1 -Uri  "https://raw.githubusercontent.com/mathworks-ref-arch/matlab-dockerfile/main/alternates/non-interactive/install/install-matlab-batch.ps1" ; \
      & $Env:TEMP\install-matlab-batch.ps1 ; \
      Remove-Item $Env:TEMP\install-matlab-batch.ps1
+
+# Install Python and MATLAB Proxy to enable browser access to MATLAB.
+RUN Invoke-WebRequest -OutFile "$Env:TEMP\python-installer.exe" -Uri $Env:PYTHON_INSTALLER_URL ; \
+    $installer = Start-Process -FilePath "$Env:TEMP\python-installer.exe" -ArgumentList '/quiet', 'InstallAllUsers=1', 'TargetDir=C:\Python', 'Include_pip=1', 'Include_test=0', 'Include_launcher=0', 'PrependPath=0' -WindowStyle Hidden -Wait -PassThru ; \
+    if ($installer.ExitCode -ne 0) { throw "Python installation failed with exit code $($installer.ExitCode)" } ; \
+    Remove-Item -LiteralPath "$Env:TEMP\python-installer.exe"
+
+RUN & C:\Python\python.exe -m pip install --no-cache-dir pipx ; \
+    if ($LASTEXITCODE -ne 0) { throw 'pipx installation failed' } ; \
+    & C:\Python\python.exe -m pipx install matlab-proxy ; \
+    if ($LASTEXITCODE -ne 0) { throw 'MATLAB Proxy installation failed' } ; \
+    [Environment]::SetEnvironmentVariable('PATH', 'C:\MATLAB\bin;C:\Python;C:\Python\Scripts;' + (Join-Path $Env:USERPROFILE '.local\bin') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine'), 'Machine')
+
+# Start browser mode by passing matlab-proxy-app to docker run.
+# Publish this port with docker run -p; EXPOSE alone does not publish it.
+# Proxy token authentication is disabled by default; set MWI_ENABLE_TOKEN_AUTH=True to enable it.
+ENV MWI_APP_PORT=8888 
+ENV MWI_BASE_URL="/matlab"
+ENV MWI_ENABLE_TOKEN_AUTH="False"
+
+EXPOSE ${MWI_APP_PORT}
 
 # The following environment variables allow MathWorks to understand how this MathWorks
 # product (MATLAB On Windows Dockerfile) is being used. This information helps us make MATLAB even better.

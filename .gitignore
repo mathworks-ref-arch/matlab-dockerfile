@@ -1,2 +1,3 @@
 # Copyright 2019 - 2022 The MathWorks, Inc.
 .vscode/
+/windows/test/logs/

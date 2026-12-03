@@ -20,7 +20,15 @@ param(
     
     [Parameter(Mandatory=$False, ValueFromPipeline=$false)]
     [System.String]
-    $Token = ""
+    $Token = "",
+
+    [Parameter(Mandatory=$False, ValueFromPipeline=$false)]
+    [System.String]
+    $LicenseFilePath = "",
+
+# We need a timeout as Proxy does not return an exit code and stays running even if MATLAB cannot start due to licensing issues.
+    [ValidateRange(1, 3600)]
+    [int] $TimeoutSeconds = 600
 )
 
 $script:Version="0.6.0"
@@ -39,13 +47,25 @@ function Build {
 }
 
 function Test {
-    if (${Token} -eq "") {
-        Write-Error "Token argument must be supplied to test command"
-        throw "input error"
+    if ([string]::IsNullOrWhiteSpace($Token)) {
+        throw 'Batch tests require -Token.'
+    }
+    if ([string]::IsNullOrWhiteSpace($LicenseFilePath)) {
+        throw 'Proxy tests require -LicenseFilePath.'
     }
     $Tag = defaultTag
-	$container = New-PesterContainer -Path .\test\Test-MATLABWindowsContainer.tests.ps1 -Data @{ Release = ${Release}; ImageName = "${ImageName}:${Tag}"; Token = ${Token} }
-    & Invoke-Pester -Container $container -Output Detailed
+    $data = @{
+        Release = $Release
+        ImageName = $ImageName + ':' + $Tag
+        Token = $Token
+        LicenseFilePath = $LicenseFilePath
+        TimeoutSeconds = $TimeoutSeconds
+    }
+    $container = New-PesterContainer -Path .\test\Test-MATLABWindowsContainer.tests.ps1 -Data $data
+    $result = Invoke-Pester -Container $container -Output Detailed -PassThru
+    if ($result.Result -ne 'Passed') {
+        throw 'Windows container tests failed.'
+    }
 }
 
 function TagImage {
