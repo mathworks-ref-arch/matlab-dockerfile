@@ -21,6 +21,9 @@ If you encounter a technical issue or have an enhancement request, create an iss
 
 ## Changelog
 
+### 2026.10 - December 9, 2026
+- **Added**: Create an input file from downloaded product files using `mpm create-input-file`. The source can be a folder created by `mpm download` or a mounted ISO image. The generated input file lists the products and support packages in the source folder so you can pass it to `mpm install` without editing it. This command does not require an internet connection.
+
 ### 2026.9 - November 11, 2026
 - **Added**: Install MATLAB Runtime by specifying `--products=MATLAB_Runtime` and `--release` with `mpm install`. `MATLAB_Runtime` must be the only product in the `--products` list. You can also use the `--destination`, `--no-gpu`, and `--no-jre` options.
 - **Added**: Specify a local installation source in an input file by using the `source` option. This option applies to `mpm install` only.
