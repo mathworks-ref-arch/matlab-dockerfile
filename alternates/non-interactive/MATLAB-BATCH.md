@@ -152,7 +152,7 @@ For support, contact [MathWorks Technical Support](https://www.mathworks.com/sup
 
 ## Changelog
 
-## v2026.10.0
+### v2026.10.0
 - **Added:** Internal changes to support new token formats.
 
 ### v2026.08.0
